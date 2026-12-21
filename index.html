@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecondLook — Before you tap, take a second look</title>
+<meta name="description" content="Paste a suspicious message. SecondLook checks it on your device with a small machine-learning model, shows the evidence, and tells you the safe next step.">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f5b544' stroke-width='2'%3E%3Cpath d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><i data-lucide="scan-eye" aria-hidden="true"></i><span>SecondLook</span></div>
+  <p class="privacy-note"><i data-lucide="lock" aria-hidden="true"></i> Runs 100% on your device — pasted messages never leave this page.</p>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Before you tap,<br>take a <span class="accent">second look</span>.</h1>
+    <p class="lede">Scam texts borrow urgency so you act before you think. Paste the message here:
+      a small machine-learning model trained in your browser weighs the wording and the link,
+      shows you <strong>exactly why</strong> it is worried, and gives you the safe next step.</p>
+  </section>
+
+  <section class="panel checker" aria-labelledby="checker-title">
+    <h2 id="checker-title"><i data-lucide="message-square-warning" aria-hidden="true"></i> Check a message</h2>
+    <label for="msg">Paste the suspicious message (English or Japanese)</label>
+    <textarea id="msg" rows="5" maxlength="4000" aria-describedby="input-error"
+      placeholder="e.g. Dear customer, your parcel could not be delivered. Confirm your details within 24 hours: https://…"></textarea>
+    <div class="samples" role="group" aria-label="Try a sample message">
+      <span>Try one:</span>
+      <button type="button" class="chip" aria-pressed="false" data-sample="scam-en">Parcel scam</button>
+      <button type="button" class="chip" aria-pressed="false" data-sample="scam-ja">Japanese bank scam</button>
+      <button type="button" class="chip" aria-pressed="false" data-sample="family">“Hi Mum” scam</button>
+      <button type="button" class="chip" aria-pressed="false" data-sample="legit">Legit delivery note</button>
+      <button type="button" class="chip" aria-pressed="false" data-sample="otp">Legit code</button>
+    </div>
+    <div class="actions">
+      <button type="button" id="check" class="primary"><i data-lucide="shield-check" aria-hidden="true"></i> Check this message</button>
+      <button type="button" id="clear" class="ghost">Clear</button>
+    </div>
+    <p id="input-error" class="error" role="alert" hidden></p>
+
+    <p id="result-status" class="visually-hidden" role="status"></p>
+    <div id="result" hidden>
+      <div class="verdict-row">
+        <div class="gauge" role="img" id="gauge" aria-label="">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="gauge-bg" cx="60" cy="60" r="52"></circle>
+            <circle class="gauge-fg" id="gauge-fg" cx="60" cy="60" r="52"></circle>
+          </svg>
+          <div class="gauge-num" aria-hidden="true"><span id="prob">–</span><small>scam risk</small></div>
+        </div>
+        <div class="verdict-text">
+          <p id="verdict" class="verdict" tabindex="-1"></p>
+          <p id="verdict-ja" class="verdict-ja" lang="ja" hidden></p>
+          <p id="category" class="category"></p>
+          <p id="verdict-sub" class="verdict-sub"></p>
+        </div>
+      </div>
+
+      <h3><i data-lucide="highlighter" aria-hidden="true"></i> The evidence, in the message itself</h3>
+      <p class="hint">Highlighted words pushed the score up; underlined words pushed it down.
+        This is the model showing its work, not a black box.</p>
+      <div id="highlighted" class="highlighted"></div>
+      <ul id="top-signals" class="signals"></ul>
+
+      <div id="url-box" hidden>
+        <h3><i data-lucide="link-2" aria-hidden="true"></i> Link check</h3>
+        <ul id="url-findings" class="url-findings"></ul>
+      </div>
+
+      <h3><i data-lucide="list-checks" aria-hidden="true"></i> Safe next steps</h3>
+      <ol id="steps" class="steps"></ol>
+
+      <details class="recovery">
+        <summary><i data-lucide="life-buoy" aria-hidden="true"></i> Already tapped the link or paid?</summary>
+        <ol>
+          <li>If you entered a password, change it now from the official app — and anywhere you reused it.</li>
+          <li>If you paid or shared card details, call your bank immediately (number on the back of the card) and ask to freeze the card and dispute the charge.</li>
+          <li>If you installed an app or profile from the link, delete it and run your device's security scan.</li>
+          <li>Tell a family member what happened — scammers count on embarrassment keeping it secret.</li>
+        </ol>
+      </details>
+
+      <div class="teach">
+        <p><i data-lucide="graduation-cap" aria-hidden="true"></i>
+          <strong>Teach it:</strong> was this verdict right? Your correction retrains the model
+          on this device only (the message text is stored in this browser so it can learn; reset deletes it). <span id="teach-count"></span></p>
+        <div class="teach-btns">
+          <button type="button" id="teach-scam" class="chip danger">It really is a scam</button>
+          <button type="button" id="teach-legit" class="chip safe">It is actually legit</button>
+          <button type="button" id="teach-reset" class="chip">Reset my training</button>
+        </div>
+        <p id="teach-feedback" class="hint" role="status"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="eval-title">
+    <h2 id="eval-title"><i data-lucide="flask-conical" aria-hidden="true"></i> Measured, not promised</h2>
+    <p>The model is a multinomial Naive Bayes classifier over word tokens and Japanese character
+      bigrams, combined with deterministic link-structure checks. It trains in your browser on
+      <span id="train-n">–</span> synthetic example messages, then it is scored live on
+      <span id="test-n">–</span> held-out messages written in <em>different phrasing</em> it never trained on:</p>
+    <div class="metrics" id="metrics"></div>
+    <p id="eval-extra" class="hint"></p>
+    <p class="hint">Honest limits: the corpus is synthetic and written for this project (from public scam
+      patterns, no real people’s messages; train and test links are disjoint so domains cannot be
+      memorised), so these numbers measure generalisation to unseen phrasing — real-world performance
+      remains untested. SecondLook is a pause button, not a guarantee. When in doubt,
+      contact the organisation through a channel you already trust.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="why-title">
+    <h2 id="why-title"><i data-lucide="scale" aria-hidden="true"></i> Why not just ask a cloud AI?</h2>
+    <p>Cloud checkers ask you to upload the very message you are worried about — often containing
+      names, codes, or bank details — and answer with an unexplained verdict. SecondLook runs
+      entirely on your device, highlights the exact evidence in the message, works in English
+      and Japanese, and learns from your corrections without an account. The model is small
+      enough to read end-to-end in one file, which is the point for a trust tool.</p>
+  </section>
+
+  <section class="panel how" aria-labelledby="how-title">
+    <h2 id="how-title"><i data-lucide="cpu" aria-hidden="true"></i> How it works</h2>
+    <ol>
+      <li><strong>Tokenise</strong> — English words, Japanese bigrams, plus urgency / link markers.</li>
+      <li><strong>Classify</strong> — Naive Bayes log-odds per token, so every point of risk traces to a word you can see highlighted.</li>
+      <li><strong>Inspect the link</strong> — shorteners, look-alike domains, brand names buried in subdomains, punycode, raw IPs.</li>
+      <li><strong>Act safely</strong> — category-specific next steps, and a feedback loop that retrains locally.</li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <p>Built for ForgeHacks December 2026 (AI + Cybersecurity track). No server, no API keys, no tracking.</p>
+</footer>
+
+<script src="vendor/lucide.min.js"></script>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

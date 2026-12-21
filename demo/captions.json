@@ -1,0 +1,34 @@
+[
+ {
+  "t": 0.4,
+  "text": "Scam texts borrow urgency so you tap before you think."
+ },
+ {
+  "t": 4.6,
+  "text": "SecondLook: on-device, shows its evidence, learns from you. Nothing is uploaded."
+ },
+ {
+  "t": 9.5,
+  "text": "A Naive Bayes model trained in your browser flags it: likely a scam."
+ },
+ {
+  "t": 13.7,
+  "text": "And it shows its work - the exact words and link tricks that drove the score."
+ },
+ {
+  "t": 18.3,
+  "text": "Plus the safe next steps for this scam family."
+ },
+ {
+  "t": 25.4,
+  "text": "It reads Japanese too - bigrams, not just English words."
+ },
+ {
+  "t": 33.2,
+  "text": "A legitimate delivery note passes. No crying wolf."
+ },
+ {
+  "t": 38.4,
+  "text": "On 102 held-out messages: 98.0% accuracy, all 48 scams caught. Keyword rules alone: 67.6%."
+ }
+]
